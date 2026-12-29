@@ -1,0 +1,519 @@
+#!/usr/bin/env python3
+"""Writes the web pages of the hub into hub/site: the page with the servers and one page for each mod.
+
+Usage: hub/build-site [--check]
+
+--check writes nothing and fails if a page in hub/site is not what this script writes. The pictures of a mod are
+hub/site/MOD-NAME.webp (1600x900) and hub/site/MOD-NAME-960.webp (960x540), and the same with .mp4 for a short film.
+"""
+
+import json
+import sys
+from html import escape
+from pathlib import Path
+
+SITE = Path(__file__).resolve().parent / "site"
+URL = "https://tactics.mattfor.com/"
+REPO = "https://github.com/MattFor/graviteam-tactics-"
+ME = "https://mattfor.com/#person"
+TITLE = "Graviteam Tactics mods"
+LIVE = '\n\t\t<script src="/list.js" defer></script>'
+GAMES = [
+	{"@type": "VideoGame", "name": "Graviteam Tactics: Mius-Front", "sameAs": "https://store.steampowered.com/app/312980/"},
+	{"@type": "VideoGame", "name": "Graviteam Tactics: Tunisia 1943", "sameAs": "https://store.steampowered.com/app/549080/"},
+	{"@type": "VideoGame", "name": "Steel Armor: Blaze of War", "sameAs": "https://store.steampowered.com/app/286280/"},
+]
+STORE = [f'<a href="{game["sameAs"]}">{game["name"].replace("a 1943", "a&nbsp;1943")}</a>' for game in GAMES]
+GAME_LINKS = "{}, {} and {}".format(*STORE)
+# https://simpleicons.org, CC0
+GITHUB = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
+KOFI = "M11.351 2.715c-2.7 0-4.986.025-6.83.26C2.078 3.285 0 5.154 0 8.61c0 3.506.182 6.13 1.585 8.493 1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87-1.558-.156-2.65-.208-6.857-.208m0 1.947c4.208 0 5.09.052 6.571.182 2.624.311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156.649c-.208 1.013-.597 1.818-1.039 2.546-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195-1.09-2-1.298-4.155-1.298-7.506 0-2.181.857-3.402 3.012-3.714 1.533-.233 3.559-.26 6.39-.26m6.547 2.287c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545 1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026m-10.39.182c-1.818 0-3.013 1.48-3.013 3.142 0 1.533.858 2.857 1.949 3.897.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896 1.117-1.039 1.974-2.364 1.974-3.897 0-1.662-1.247-3.142-3.039-3.142-1.065 0-1.792.545-2.338 1.298-.493-.753-1.246-1.298-2.312-1.298"
+
+
+def bullets(*items):
+	return "<ul>" + "".join(f"<li>{item}</li>" for item in items) + "</ul>"
+
+
+def table(heads, *rows):
+	top = "".join(f'<th scope="col">{head}</th>' for head in heads)
+	body = "".join(f'<tr><th scope="row">{row[0]}</th>' + "".join(f"<td>{cell}</td>" for cell in row[1:]) + "</tr>" for row in rows)
+	return f"<table><thead><tr>{top}</tr></thead><tbody>{body}</tbody></table>"
+
+
+def keys(*names):
+	return " ".join(f"<kbd>{escape(name)}</kbd>" for name in names)
+
+
+# pictures that also exist as a short film (.mp4), which gallery.js plays over them
+MOVING = {
+	"modkit-menu",
+	"multiplayer-duel",
+	"multiplayer-battle",
+	"direct-control-fire",
+	"direct-control-soldier",
+	"direct-control-sight",
+	"direct-control-steel-armor",
+	"minimap-drive",
+	"minimap-battle",
+	"cheat-menu-rapid-fire",
+	"cheat-menu-repair",
+}
+
+# name, one line for lists and search results, the pictures (name, what it shows), the sections of the page
+MODS = {
+	"modkit": {
+		"name": "Modkit",
+		"text": "The mod loader. It comes first, because it loads the other mods. It changes no file of the game, and one menu has the options and keys of all mods. Programmers can write new mods with it.",
+		"pictures": {
+			"menu": "One menu has the options and keys of all mods, also during a battle",
+			"battle": "The mods in one battle: a Churchill tank under direct control, its status panel, and the minimap",
+			"code": "The start of a mod in C++",
+			"data": "The ammunition table of the game, printed by gtdata",
+		},
+		"sections": {
+			"Features": bullets(
+				"The loader is one DLL in the game folder. It loads every mod in <code>modkit/mods</code> and changes no game file.",
+				f"The options of all mods, with their keys, are in one menu in the game. {keys('Insert')} opens it.",
+				"A mod that crashes is switched off, and the game goes on.",
+				"On Linux it prevents a deadlock of Wine at the start.",
+			),
+			"For programmers": bullets(
+				"The mod API is one C header: engine messages, keys, vehicles, aircraft, soldiers, sights, damage, camera, drawing.",
+				"A console reads and writes memory, calls engine functions and presses keys in the running game, from a shell.",
+				"<code>gtctl</code> plays a battle on a hidden display, sends commands and takes screenshots.",
+				"<code>gtdata</code> unpacks the game's packs and prints its configs. <code>gtre</code> decompiles its libraries with Ghidra.",
+				f'<a href="{REPO}modkit/blob/master/docs/writing-a-mod.md">How to write a mod</a> explains the first steps.',
+			),
+		},
+	},
+	"multiplayer": {
+		"name": "Multiplayer",
+		"text": "Battles over the internet for 2 to 8 players, together against the computer or against each other. All players place their squads at the same time, and each player commands separate platoons.",
+		"pictures": {
+			"duel": "Two players drive at each other. Left: the view of the first player. Right: the view of the second player",
+			"battle": "Each player drives in his own platoon, and all tanks fight. Both players see the same shots and hits",
+			"menu": "The main menu of Tunisia 1943 with the line MULTIPLAYER",
+			"servers": "The list of servers and the settings of a new server",
+			"lobby": "The lobby with two players before a battle",
+			"deployment": "Two players place their squads at the same time",
+			"steel-armor": "The main menu of Steel Armor with the line MULTIPLAYER and its page",
+		},
+		"sections": {
+			"Features": bullets(
+				"Together against the computer, or one side against the other, in the missions that come with the game.",
+				'The list of servers and the lobby are in the main menu. <a href="/#open">The same list is on this site</a>.',
+				"All players place their squads at the same time. Each player commands separate platoons.",
+				'<a href="/direct-control">Direct Control</a> works: the others see the steered vehicle or soldier.',
+				"The connection goes from player to player and is encrypted. A server can have a password.",
+			),
+			"How to play": "<ol><li>In the main menu, click <strong>MULTIPLAYER</strong>.</li><li>Choose a server, or set a battle and press <strong>Open the server</strong>. The others then see it in their list.</li><li>In the lobby, choose a side and press <strong>Ready</strong>. The host starts the battle.</li><li>Place the squads, then start the battle with the pause key. It begins when all players have done this.</li></ol>",
+			"Good to know": bullets(
+				"All players need the same game. Only the host can stop the time.",
+				"If a player leaves, the host or the computer gets the platoons.",
+				"A battle changes no campaign and no saved progress.",
+				"Battles are tested with up to three players so far, in Steel Armor with two.",
+				'Steel Armor has no deployment. Each player gets a tank and steers it with <a href="/direct-control">Direct Control</a>. The others do not see what a player does from the seats of the crew.',
+				"Players see each other's IP address, because the connection is direct.",
+				"Some routers do not let two players connect. Then the player with the simpler network opens the server, or a VPN such as Tailscale or ZeroTier connects both PCs.",
+				"Cheats are off unless the host allows them.",
+			),
+		},
+	},
+	"direct-control": {
+		"name": "Direct Control",
+		"text": "One key takes over any friendly tank, car, gun, aircraft or soldier: driving, aiming through the real sight, choice of shells, and soldiers in first person.",
+		"pictures": {
+			"fire": "A Panzer III under direct control drives and fires at a Sherman tank",
+			"soldier": "A soldier in first person runs with his squad, stops, aims and fires",
+			"sight": "Through the sight of a Churchill tank: the gun follows a moving tank, fires and hits",
+			"tank": "A T-34 tank under direct control attacks with its platoon in Mius-Front",
+			"steel-armor": "An M60A1 tank under direct control drives with its platoon and fires in Steel Armor",
+			"commander": "The commander's view out of the hatch of a Churchill tank, with infantry beside the tank",
+			"half-track": "An M3 half-track fires its machine gun, and its squad runs beside it",
+			"machine-gun": "Behind the machine gun of an M3 half-track",
+		},
+		"sections": {
+			"Features": bullets(
+				"The view goes through the real sight of the gun or out of the hatch. A circle shows where the shell will hit.",
+				"The status panel shows the kinds of ammunition, the damage, the crew, the loading time and the fuel.",
+				"Every place of the crew with a weapon can be taken. The rest of the crew works on.",
+				"A soldier can sprint, lie down, throw grenades and ride, from behind or in first person.",
+				"All keys can be changed in the game. After the release, the game's AI has the unit back.",
+			),
+			"Controls": table(
+				("Key", "Action"),
+				(keys("\\"), "Take the selected unit, or release it"),
+				(keys("W", "A", "S", "D"), "Drive and turn, or walk"),
+				(keys("Shift", "C"), "A soldier sprints; he lies down or stands up"),
+				("Mouse", "Aim"),
+				("Left mouse button", "Fire the weapon in use"),
+				("Right mouse button", "Fire the other weapon on the mount; aim a rifle"),
+				(keys("V"), "Sight view; first person of a soldier"),
+				(keys("B", "Z"), "Commander's view; stronger magnification"),
+				(keys("R"), "The next type of shell"),
+				(keys("Q", "E"), "The next place of the crew; its next weapon"),
+				(keys("G"), "Smoke launcher or bombs; a soldier's grenade"),
+				(keys("F"), "A soldier gets into a vehicle or to a gun, or out"),
+				(keys("F1", "Insert"), "Show the controls; change them"),
+			)
+			+ f'<p><a href="{REPO}direct-control/blob/master/docs/guide.md">The guide</a> has all units, views, aim marks and options.</p>',
+		},
+	},
+	"minimap": {
+		"name": "Minimap",
+		"text": "A small map in a corner of the screen: the ground, the friendly units, and the enemy units in sight. It shows the whole battle or the ground around one unit.",
+		"pictures": {
+			"drive": "The driven tank turns, and the platoon moves on the minimap",
+			"battle": "Churchill tanks and infantry attack, and each unit moves on the minimap",
+			"units": "The minimap from near: tanks and soldiers of both sides, and the view of the camera",
+			"mius-front": "T-34 tanks and infantry attack in Mius-Front, with the minimap",
+			"options": "The options of the minimap in the menu of the mods",
+		},
+		"sections": {
+			"Features": bullets(
+				"The ground with its slopes, a grid with a scale, and what the camera sees. North is up.",
+				"Friendly vehicles, guns and soldiers, with the direction of each hull and turret.",
+				"Enemy units, only as far as the friendly side sees them.",
+				"The whole battle, or 2000 m, 1000 m or 500 m around the unit in use.",
+				"Options for the corner, the size, the range, the soldiers and the keys.",
+			),
+			"Controls": table(
+				("Key", "Action"),
+				(keys(","), "Show or hide the map"),
+				(keys("."), "The next range: the whole battle, 2000 m, 1000 m, 500 m"),
+				(keys("Insert"), "The options of all mods, with the page <strong>Minimap</strong>"),
+			),
+			"Marks on the map": table(
+				("Mark", "Meaning"),
+				("Green", "Friendly. A bar is a vehicle or a gun with its turret, a dot a soldier"),
+				("Red", "Enemy"),
+				("Red outline", "An enemy vehicle, heard or seen before, at its last known place"),
+				("White", "The unit under Direct Control"),
+				("Black", "A wreck"),
+				("Two white lines", "What the camera sees"),
+			),
+		},
+	},
+	"cheat-menu": {
+		"name": "Cheat Menu",
+		"text": "Endless ammunition and fuel, no damage, instant loading and repairs, for one unit or a whole side. In multiplayer it is off unless the host allows it.",
+		"pictures": {
+			"rapid-fire": "The cheats switch the loading time off, and a Sherman fires shot after shot",
+			"repair": "A damaged Churchill tank: one line of the menu repairs all its red parts",
+			"page": "The page of the cheats during a battle in Tunisia",
+		},
+		"sections": {
+			"Features": bullets(
+				"Each cheat works for the unit in use or for the whole side.",
+				'The unit in use is the selected one, or the one under <a href="/direct-control">Direct Control</a>.',
+				f"In a battle, {keys('Delete')} opens the page. All cheats are off when the game starts.",
+			),
+			"Cheats": table(
+				("Line", "Effect"),
+				("No damage", "Hits, blasts and fire do nothing to the vehicle and its crew"),
+				("Endless ammunition and fuel", "Both are always full"),
+				("Load at once", "The weapons of vehicles and guns are ready as soon as they have fired"),
+				("Repair and heal now", "Mends every part, puts out the fire, heals the men who are alive"),
+				("Fill up ammunition and fuel now", "The full stock of each type"),
+			),
+		},
+	},
+	"performance": {
+		"name": "Performance",
+		"tactics_only": True,  # Steel Armor has another renderer
+		"text": "More pictures per second in Mius-Front and Tunisia 1943, with the same graphics settings and the same battle.",
+		"pictures": {
+			"before-after": "The same tank, 6 seconds apart: 30.0 FPS with both options off, 36.1 FPS with both on. The counter of the game is enlarged",
+			"battle": "A battle with 209 men and both options on",
+			"options": "The two options in the menu of the mods. Both switch during a battle",
+		},
+		"sections": {
+			"Features": bullets(
+				"Free frame rate: each picture is shown at the next refresh of the screen. The game itself holds it for a whole number of refreshes, so 17 ms of work becomes 33 ms on a 60 Hz screen.",
+				"Steady work for the sky: its slow parts are drawn when the light, the weather or the place of the camera changes, and otherwise not in each picture.",
+				"No graphics setting changes, and no file of the game. The simulation of the battle stays the same.",
+				f"Each option can be switched off. {keys('Insert')} opens the menu.",
+			),
+			"Measured": table(
+				("Scene", "Off", "On"),
+				("Tunisia 1943, the map view", "30.0 FPS", "47.9 FPS"),
+				("Tunisia 1943, a tank that fires", "29.0 FPS", "36.3 FPS"),
+				("Tunisia 1943, a battle with 209 men", "28.1 FPS", "30.5 FPS"),
+				("Mius-Front, tanks in a field", "22.5 FPS", "24.2 FPS"),
+			)
+			+ f'<p>Measured at 2560x1440 and 60 Hz with an RTX 2070 SUPER, while other programs loaded the PC. <a href="{REPO}performance/blob/master/docs/measurements.md">All measurements</a> say how, and what was not measured.</p>',
+			"Good to know": bullets(
+				"With a free frame rate, the time between two pictures is less even. Whoever prefers even steps switches this option off.",
+				"When the processor is the limit, as in large battles, the gain is small.",
+				"After a game update that changes the renderer, the mod changes nothing until it has a new version.",
+			),
+		},
+	},
+}
+SERVER_TEXT = "Free mods for Graviteam Tactics: Mius-Front, Tunisia 1943 and Steel Armor: Blaze of War. Multiplayer with a live server list, direct control, minimap, cheats, higher frame rate."
+
+
+def downloads(key):
+	games = ("",) if MODS[key].get("tactics_only") else ("", "-steel-armor")
+	return [f"{REPO}{key}/releases/latest/download/graviteam-tactics-{key}{game}.zip" for game in games]
+
+
+def app(key):
+	mod = MODS[key]
+	return {
+		"@type": "SoftwareApplication",
+		"@id": f"{URL}{key}#mod",
+		"name": f"Graviteam Tactics {mod['name']}",
+		"description": mod["text"],
+		"url": URL + key,
+		"image": f"{URL}{key}-{next(iter(mod['pictures']))}.webp",
+		"screenshot": [f"{URL}{key}-{name}.webp" for name in mod["pictures"]],
+		"downloadUrl": downloads(key),
+		"sameAs": REPO + key,
+		"applicationCategory": "GameApplication",
+		"operatingSystem": "Windows, Linux (Proton)",
+		"isAccessibleForFree": True,
+		"offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+		"license": f"{REPO}{key}/blob/master/LICENSE",
+		"author": {"@id": ME},
+	}
+
+
+def gallery(key, large):
+	"""A strip of pictures that scrolls. gallery.js adds the buttons and the large view."""
+	mod = MODS[key]
+	sizes = "(max-width: 68rem) 100vw, 63.5rem" if large else "(max-width: 44rem) 100vw, 30rem"
+	figures = []
+	for i, (name, text) in enumerate(mod["pictures"].items()):
+		lazy = "" if large and i == 0 else ' loading="lazy"'
+		full = f"/{key}-{name}.webp"
+		film = f' data-film="/{key}-{name}"' if f"{key}-{name}" in MOVING else ""
+		picture = f'<a href="{full}"><img src="/{key}-{name}-960.webp" srcset="/{key}-{name}-960.webp 960w, {full} 1600w" sizes="{sizes}" width="1600" height="900"{lazy}{film} alt="{escape(text)}" /></a>'
+		figures.append(f"<figure>{picture}<figcaption>{escape(text)}</figcaption></figure>" if large else picture)
+	strip = "\n\t\t\t\t\t\t".join(figures)
+	return f'''<div class="gallery">
+					<div class="strip" role="region" aria-label="Pictures of {mod["name"]}">
+						{strip}
+					</div>
+				</div>'''
+
+
+def links(key, details):
+	name = MODS[key]["name"]
+	tactics, *steel_armor = downloads(key)
+	more = "".join(f'\n\t\t\t\t\t\t<a class="get" href="{link}">For Steel Armor<span>: download {name}</span></a>' for link in steel_armor)
+	more += f'\n\t\t\t\t\t\t<a href="/{key}">Details <span>of {name}</span></a>' if details else ""
+	return f'''<p class="links">
+						<a class="get" href="{tactics}">Download <span>{name}</span></a>{more}
+						<a href="{REPO}{key}">Source code <span>of {name}</span></a>
+					</p>'''
+
+
+def mark(path):
+	return f'<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="{path}" /></svg>'
+
+
+def page(path, title, text, image, about, left, main):
+	graph = [
+		{"@type": "WebSite", "@id": f"{URL}#site", "url": URL, "name": TITLE, "inLanguage": "en", "publisher": {"@id": ME}},
+		*about,
+		{
+			"@type": "Person",
+			"@id": ME,
+			"name": "MattFor",
+			"url": "https://mattfor.com/",
+			"image": f"{URL}avatar.webp",
+			"sameAs": ["https://github.com/MattFor", "https://ko-fi.com/mattfor"],
+		},
+	]
+	data = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
+	picture, width, height, alt = image
+	return f'''<!doctype html>
+<!-- written by hub/build-site -->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{escape(title)}</title>
+		<meta name="description" content="{escape(text)}" />
+		<meta name="robots" content="max-image-preview:large" />
+		<meta name="google-site-verification" content="8NLHDNYJupOmxmyN_N81VAHAVTRzv3Ou4KG667oWMcI" />
+		<link rel="canonical" href="{URL}{path}" />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="{TITLE}" />
+		<meta property="og:url" content="{URL}{path}" />
+		<meta property="og:title" content="{escape(title)}" />
+		<meta property="og:description" content="{escape(text)}" />
+		<meta property="og:image" content="{URL}{picture}" />
+		<meta property="og:image:width" content="{width}" />
+		<meta property="og:image:height" content="{height}" />
+		<meta property="og:image:alt" content="{escape(alt)}" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="color-scheme" content="dark" />
+		<meta name="theme-color" content="#1b1c18" />
+		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+		<link rel="stylesheet" href="/style.css" />
+		<script src="/gallery.js" defer></script>{"" if path else LIVE}
+		<script type="application/ld+json">{data}</script>
+	</head>
+	<body>
+		<header>
+			<div>
+				{left}
+			</div>
+			<address>
+				<img src="/avatar.webp" width="80" height="80" alt="Avatar of MattFor" />
+				<div>
+					<p>Made by MattFor, <a href="https://mattfor.com/" rel="author">mattfor.com</a></p>
+					<div class="support-links">
+						<p class="with-marks">
+							<a href="https://github.com/MattFor" rel="me">{mark(GITHUB)}GitHub</a>
+							<a href="https://ko-fi.com/mattfor" rel="me">{mark(KOFI)}Ko-fi</a>
+						</p>
+						<p class="support">
+							Support Me!
+							<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M2 22c14 5 27 0 29-18M24 11l7-8 6 9" /></svg>
+						</p>
+					</div>
+				</div>
+			</address>
+		</header>
+		<main>
+{main}
+		</main>
+		<footer>
+			<p>The mods are open source under the MIT licence.</p>
+			<p>This project is not affiliated with <a href="https://graviteam.com/">Graviteam</a>.</p>
+		</footer>
+	</body>
+</html>
+'''
+
+
+def index():
+	articles = "\n".join(
+		f'''				<article>
+				{gallery(key, False)}
+				<div>
+					<h3><a href="/{key}">{mod["name"]}</a></h3>
+					<p>{escape(mod["text"], quote=False)}</p>
+					{links(key, True)}
+				</div>
+				</article>'''
+		for key, mod in MODS.items()
+	)
+	about = {
+		"@type": "CollectionPage",
+		"@id": f"{URL}#page",
+		"url": URL,
+		"name": TITLE,
+		"description": SERVER_TEXT,
+		"isPartOf": {"@id": f"{URL}#site"},
+		"about": GAMES,
+		"primaryImageOfPage": f"{URL}preview.jpg",
+		"mainEntity": {"@type": "ItemList", "itemListElement": [{"@type": "ListItem", "position": i, "item": app(key)} for i, key in enumerate(MODS, 1)]},
+	}
+	left = f'''<h1>{TITLE}</h1>
+				<p>
+					Free mods for {GAME_LINKS}.
+					Battles with other players, direct control of tanks and soldiers, a minimap and cheats.
+				</p>
+				<nav aria-label="On this page">
+					<a href="#open">Servers</a>
+					<a href="#mods">Mods</a>
+					<a href="#install">Installation</a>
+				</nav>'''
+	main = f'''			<section id="open">
+				<h2>Open multiplayer servers</h2>
+				<div id="servers"><!-- servers --></div>
+				<p id="stale" role="status"></p>
+				<p>
+					To join, click <strong>MULTIPLAYER</strong> in the game's main menu. All players need the same game and
+					see each other's IP address.
+				</p>
+			</section>
+
+			<section id="mods">
+				<h2>Mods</h2>
+{articles}
+			</section>
+
+			<section id="install">
+				<h2>Installation</h2>
+				<ol>
+					<li>Download the modkit and any of the other mods. Steel Armor has zip files of its own.</li>
+					<li>In Steam, right-click the game and choose Manage, then Browse local files.</li>
+					<li>Extract all the zip files into this folder.</li>
+					<li>
+						Only on Linux: for the first start, set the launch options to
+						<code>WINEDLLOVERRIDES="dinput8,dbghelp,x3daudio1_7=n,b" %command%</code>.
+					</li>
+					<li>Start the game. The <kbd>Insert</kbd> key opens the options of the mods.</li>
+				</ol>
+				<p>
+					The co-op mod gtmf-coop has a <code>dinput8.dll</code> of its own: install only one of the two.
+				</p>
+				<p>
+					To remove everything, delete <code>dinput8.dll</code>, <code>dbghelp.dll</code> and the folder <code>modkit</code>.
+					In Steel Armor, delete <code>x3daudio1_7.dll</code> and the folder <code>modkit</code>.
+				</p>
+			</section>'''
+	image = ("preview.jpg", 1200, 630, "The names of the mods beside a KV-1 tank that fires in Mius-Front")
+	return page("", f"{TITLE}: multiplayer, direct control, minimap", SERVER_TEXT, image, [about], left, main)
+
+
+def mod_page(key):
+	mod = MODS[key]
+	name = f"Graviteam Tactics {mod['name']}"
+	crumbs = [{"@type": "ListItem", "position": 1, "name": TITLE, "item": URL}, {"@type": "ListItem", "position": 2, "name": mod["name"], "item": URL + key}]
+	about = [app(key), {"@type": "BreadcrumbList", "itemListElement": crumbs}]
+	left = f'''<nav aria-label="Up"><a href="/">All {TITLE}</a></nav>
+				<h1>{name}</h1>
+				<p>{escape(mod["text"], quote=False)}</p>
+				{links(key, False)}'''
+	sections = "\n".join(f"\t\t\t<section>\n\t\t\t\t<h2>{title}</h2>\n\t\t\t\t{body}\n\t\t\t</section>" for title, body in mod["sections"].items())
+	needs = "" if key == "modkit" else ' It needs the <a href="/modkit">Modkit</a>, which loads it.'
+	games, title = (" and ".join(STORE[:2]), "Mius-Front and Tunisia 1943") if mod.get("tactics_only") else (GAME_LINKS, "Mius-Front, Tunisia 1943 and Steel Armor")
+	others = "\n".join(f'\t\t\t\t\t<a href="/{other}">{MODS[other]["name"]}</a>' for other in MODS if other != key)
+	main = f'''			<section class="pictures">
+				{gallery(key, True)}
+			</section>
+{sections}
+			<section>
+				<h2>Installation</h2>
+				<p>
+					{mod["name"]} works with {games} from Steam.{needs}
+					<a href="/#install">The installation</a> is the same for all mods.
+				</p>
+			</section>
+			<section>
+				<h2>Other mods</h2>
+				<nav aria-label="Other mods">
+{others}
+				</nav>
+			</section>'''
+	picture, alt = next(iter(mod["pictures"].items()))
+	return page(key, f"{name}: mod for {title}", mod["text"], (f"{key}-{picture}.webp", 1600, 900, alt), about, left, main)
+
+
+def main():
+	pages = {"index.html": index(), **{f"{key}.html": mod_page(key) for key in MODS}}
+	urls = "".join(f"\t<url><loc>{URL}{key}</loc></url>\n" for key in ("", *MODS))
+	pages["sitemap.xml"] = f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
+	wrong = [
+		f"{key}-{name}{end}"
+		for key, mod in MODS.items()
+		for name in mod["pictures"]
+		for end in (".webp", "-960.webp", *((".mp4", "-960.mp4") if f"{key}-{name}" in MOVING else ()))
+		if not (SITE / f"{key}-{name}{end}").is_file()
+	]
+	if "--check" in sys.argv:
+		wrong += [name for name, text in pages.items() if (SITE / name).read_text() != text]
+	else:
+		for name, text in pages.items():
+			(SITE / name).write_text(text)
+	sys.exit(f"missing or old in hub/site: {', '.join(wrong)}" if wrong else 0)
+
+
+if __name__ == "__main__":
+	main()
