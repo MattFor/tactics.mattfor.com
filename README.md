@@ -5,7 +5,7 @@
 
 The website of six open-source mods for Graviteam Tactics and Steel Armor: Blaze of War, with a live list of multiplayer servers.
 
-![Four views of tactics.mattfor.com: the home page, the Multiplayer page, the Direct Control controls table, and the Performance comparison](docs/images/showcase.png)
+![Four views of tactics.mattfor.com: recordings of the mods in the game, the Multiplayer page, the features and controls of Direct Control, and the Performance comparison](docs/images/showcase.gif)
 
 ## Features
 
