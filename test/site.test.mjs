@@ -76,6 +76,58 @@ test('each page has the data that search engines and chat apps read', () =>
         return list;
     }));
 
+test('each page has a full preview for Discord and other chat apps', () =>
+    faults((text, file) => {
+        if (!pages.includes(file)) return [];
+        const list = [];
+        const need = (good, fault) => good || list.push(fault);
+        for (const name of [
+            'og:type',
+            'og:site_name',
+            'og:locale',
+            'og:image:type',
+            'twitter:title',
+            'twitter:description',
+            'twitter:image',
+            'twitter:image:alt'
+        ])
+            need(meta(text, name), `no ${name}`);
+        // Discord paints the bar beside the preview in this colour, so a dark or grey one is no colour
+        const colour = meta(text, 'theme-color') ?? '#000000';
+        const parts = [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
+        need(text.match(/name="theme-color"/g)?.length === 1, 'not one theme-color');
+        need(
+            Math.max(...parts) >= 110 && Math.max(...parts) - Math.min(...parts) >= 50,
+            `theme-color ${colour} is not a visible colour`
+        );
+        const card = text.match(/<link\s[^>]*type="application\/json\+oembed"[^>]*\shref="([^"]+)"/)?.[1];
+        need(card && found(new URL(card, urlOf(file)).pathname), 'no oEmbed file');
+        const image = new URL(meta(text, 'og:image') ?? '/none', urlOf(file)).pathname;
+        need(meta(text, 'twitter:image') === meta(text, 'og:image'), 'twitter:image is not og:image');
+        if (!found(image)) return list;
+        const bytes = readFileSync(join(ROOT, image));
+        if (image.endsWith('.gif')) {
+            const [width, height] = [bytes.readUInt16LE(6), bytes.readUInt16LE(8)];
+            need(width === 1200 && height === 630, `the GIF is ${width}x${height}, not 1200x630`);
+            need(bytes.includes('NETSCAPE2.0'), 'the GIF does not repeat');
+            need(
+                meta(text, 'og:image:width') === '1200' && meta(text, 'og:image:height') === '630',
+                'og:image:width or height is wrong'
+            );
+        } else need(file !== 'index.html', 'the picture of the start page is no GIF');
+        need(bytes.length < 5 * 1024 * 1024, `the picture has ${(bytes.length / 1048576).toFixed(1)} MB, more than 5`);
+        return list;
+    }));
+
+test('the oEmbed file names the author', () => {
+    const card = JSON.parse(read('oembed.json'));
+    assert.deepEqual(
+        [card.version, card.type, card.author_name, card.author_url, card.provider_url],
+        ['1.0', 'link', 'MattFor', 'https://mattfor.com/', `https://${HOST}/`]
+    );
+    assert.ok(card.provider_name);
+});
+
 test('no page turns a crawler away', () => {
     const robots = read('robots.txt');
     assert.doesNotMatch(robots, /^Disallow:\s*\S/im);
