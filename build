@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Writes the web pages into site/: the start page, one page for each mod, 404.html and sitemap.xml.
 
-Usage: ./build [--check]
+Usage: ./build [--check | --fetch]
 
+--fetch first gets the changelogs of the mods from GitHub into changelogs/: the versions and changes on the pages.
 --check writes nothing and fails if a page in site/ is not what this script writes. The pictures of a mod are
 site/MOD-NAME.webp (1600x900) and site/MOD-NAME-960.webp (960x540), and the same with .mp4 for a short film.
 """
@@ -14,9 +15,11 @@ import subprocess
 import sys
 from html import escape
 from pathlib import Path
+from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "site"
+LOGS = ROOT / "changelogs"
 URL = "https://tactics.mattfor.com/"
 REPO = "https://github.com/MattFor/graviteam-tactics-"
 ME = "https://mattfor.com/#person"
@@ -79,6 +82,7 @@ MODS = {
 			"Features": bullets(
 				"The loader is one DLL in the game folder. It loads every mod in <code>modkit/mods</code> and changes no game file.",
 				f"The options of all mods, with their keys, are in one menu in the game. {keys('Insert')} opens it.",
+				"After an update of a Graviteam Tactics game, the loader finds its places in the new build by itself. What it does not find stays off.",
 				"A mod that crashes is switched off, and the game goes on.",
 				"On Linux it prevents a deadlock of Wine at the start.",
 			),
@@ -120,7 +124,7 @@ MODS = {
 				'Steel Armor has no deployment. Each player gets a tank and steers it with <a href="/direct-control">Direct Control</a>. The others do not see what a player does from the seats of the crew.',
 				"Players see each other's IP address, because the connection is direct.",
 				"Some routers do not let two players connect. Then the player with the simpler network opens the server, or a VPN such as Tailscale or ZeroTier connects both PCs.",
-				"Cheats are off unless the host allows them.",
+				"Cheats are off unless the host allows them. The host can also switch Direct Control off for all players.",
 			),
 		},
 	},
@@ -250,12 +254,64 @@ MODS = {
 			"Good to know": bullets(
 				"With a free frame rate, the time between two pictures is less even. Whoever prefers even steps switches this option off.",
 				"When the processor is the limit, as in large battles, the gain is small.",
-				"After a game update that changes the renderer, the mod changes nothing until it has a new version.",
+				"After a game update, the mod finds its places in the new build by itself. If it cannot, it changes nothing.",
 			),
 		},
 	},
 }
 SERVER_TEXT = "Free mods for Graviteam Tactics: Mius-Front, Tunisia 1943 and Steel Armor: Blaze of War. Multiplayer with a live server list, direct control, minimap, cheats, higher frame rate."
+
+
+def inline(text, key):
+	"""The marks inside a line of a changelog as HTML."""
+	text = escape(text, quote=False)
+	text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
+	text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
+	text = re.sub(r"&lt;(https?://\S+?)&gt;", r'<a href="\1">\1</a>', text)
+	return re.sub(r"\[([^]]+)\]\(([^)]+)\)", lambda m: f'<a href="{m[2] if "://" in m[2] else f"{REPO}{key}/blob/master/{m[2]}"}">{m[1]}</a>', text)
+
+
+def versions(key):
+	"""The released versions in the changelog of a mod, newest first: number, date, HTML."""
+	text = re.sub(r"^\[[^]]+\]: .*\n?", "", (LOGS / f"{key}.md").read_text(), flags=re.MULTILINE)
+	found = []
+	for part in re.split(r"^## (?=\[\d)", text, flags=re.MULTILINE)[1:]:
+		number, day, month, year, body = re.match(r"\[([\d.]+)\] - \S+ \S+ (\d\d)-(\d\d)-(\d{4})\n(.*)", part, re.DOTALL).groups()
+		blocks = []
+		for block in re.split(r"\n\s*\n", body.strip()):
+			if block.startswith("### "):
+				blocks.append(f"<h4>{inline(block[4:], key)}</h4>")
+			elif block.startswith("- "):
+				blocks.append(bullets(*(inline(" ".join(item.split()), key) for item in re.split(r"^- ", block, flags=re.MULTILINE)[1:])))
+			else:
+				blocks.append(f"<p>{inline(' '.join(block.split()), key)}</p>")
+		found.append((number, datetime.date(int(year), int(month), int(day)), "".join(blocks)))
+	return found
+
+
+def dated(date):
+	return f'<time datetime="{date}">{date.day} {date:%B %Y}</time>'
+
+
+def changelog(key):
+	new, *old = (f"<h3>{number} <small>{dated(date)}</small></h3>\n\t\t\t\t{body}" for number, date, body in versions(key))
+	older = "\n\t\t\t\t".join(old)
+	return f'''<section id="changelog">
+				<h2>Changelog</h2>
+				{new}
+				<details>
+				<summary>Older versions</summary>
+				{older}
+				</details>
+				<p><a href="{REPO}{key}/releases">All versions with their downloads</a> are on GitHub.</p>
+			</section>'''
+
+
+def fetch():
+	for key in MODS:
+		address = f"https://api.github.com/repos/MattFor/graviteam-tactics-{key}/contents/CHANGELOG.md"
+		with urlopen(Request(address, headers={"Accept": "application/vnd.github.raw+json"}), timeout=30) as answer:
+			(LOGS / f"{key}.md").write_bytes(answer.read())
 
 
 def downloads(key):
@@ -265,6 +321,7 @@ def downloads(key):
 
 def app(key):
 	mod = MODS[key]
+	number, date, _ = versions(key)[0]
 	return {
 		"@type": ["SoftwareApplication", "SoftwareSourceCode"],
 		"@id": f"{URL}{key}#mod",
@@ -273,6 +330,9 @@ def app(key):
 		"url": URL + key,
 		"image": f"{URL}{key}-{next(iter(mod['pictures']))}.webp",
 		"screenshot": [f"{URL}{key}-{name}.webp" for name in mod["pictures"]],
+		"softwareVersion": number,
+		"dateModified": str(date),
+		"releaseNotes": f"{URL}{key}#changelog",
 		"downloadUrl": downloads(key),
 		"codeRepository": REPO + key,
 		"sameAs": REPO + key,
@@ -431,7 +491,7 @@ def index():
 		f'''				<article>
 				{gallery(key, False)}
 				<div>
-					<h3><a href="/{key}">{mod["name"]}</a></h3>
+					<h3><a href="/{key}">{mod["name"]}</a> <small>{versions(key)[0][0]}, <a href="/{key}#changelog">changelog</a></small></h3>
 					<p>{escape(mod["text"], quote=False)}</p>
 					{links(key, True)}
 				</div>
@@ -501,12 +561,14 @@ def index():
 def mod_page(key):
 	mod = MODS[key]
 	name = f"Graviteam Tactics {mod['name']}"
+	number, date, _ = versions(key)[0]
 	crumbs = [{"@type": "ListItem", "position": 1, "name": TITLE, "item": URL}, {"@type": "ListItem", "position": 2, "name": mod["name"], "item": URL + key}]
 	about = [app(key), {"@type": "BreadcrumbList", "itemListElement": crumbs}]
 	left = f'''<nav aria-label="Up"><a href="/">All {TITLE}</a></nav>
 				<h1>{name}</h1>
 				<p>{escape(mod["text"], quote=False)}</p>
-				{links(key, False)}'''
+				{links(key, False)}
+				<p class="version">Version {number}, {dated(date)}, <a href="#changelog">changelog</a></p>'''
 	sections = "\n".join(f"\t\t\t<section>\n\t\t\t\t<h2>{title}</h2>\n\t\t\t\t{body}\n\t\t\t</section>" for title, body in mod["sections"].items())
 	needs = "" if key == "modkit" else ' It needs the <a href="/modkit">Modkit</a>, which loads it.'
 	games, title = (
@@ -526,6 +588,7 @@ def mod_page(key):
 					<a href="/#install">The installation</a> is the same for all mods.
 				</p>
 			</section>
+			{changelog(key)}
 			<section>
 				<h2>Other mods</h2>
 				<nav aria-label="Other mods">
@@ -559,6 +622,8 @@ def undated(text):
 
 
 def main():
+	if "--fetch" in sys.argv:
+		fetch()
 	pages = {"index.html": index(), **{f"{key}.html": mod_page(key) for key in MODS}, "404.html": not_found()}
 	urls = "".join(f"\t<url><loc>{URL}{key}</loc>{lastmod(key)}</url>\n" for key in ("", *MODS))
 	pages["sitemap.xml"] = f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'

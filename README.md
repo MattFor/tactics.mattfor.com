@@ -10,6 +10,7 @@ The website of six open-source mods for Graviteam Tactics and Steel Armor: Blaze
 ## Features
 
 - A page for each mod: what it does, the controls, the installation and the download
+- The current version of each mod, and its changelog on its page
 - Pictures and short films of the real games, with a large view that the keyboard also controls
 - The open servers on the start page, renewed every 15 seconds. The [hub](https://github.com/MattFor/graviteam-tactics-multiplayer/blob/master/docs/hub.md) of the Multiplayer mod serves the pages and the list
 - Open to every search engine, AI crawler and archive: `robots.txt`, `sitemap.xml`, `llms.txt` and JSON-LD
@@ -29,6 +30,7 @@ Clone the repository, generate the pages and view `site/` locally:
 git clone https://github.com/MattFor/tactics.mattfor.com.git
 cd tactics.mattfor.com
 ./build                             # generate HTML and sitemap.xml in site/
+./build --fetch                     # the same, with the newest changelogs of the mods from GitHub
 python3 -m http.server 8000 -d site # view at http://127.0.0.1:8000
 ```
 

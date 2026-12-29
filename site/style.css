@@ -124,6 +124,32 @@ h3 {
     font-size: 1.25rem;
 }
 
+h4 {
+    margin: 1rem 0 0.5rem;
+    font-size: 1rem;
+}
+
+small {
+    color: var(--quiet);
+    font-size: 0.9375rem;
+    font-weight: 400;
+}
+
+.version {
+    margin: 0.75rem 0 0;
+    color: var(--quiet);
+}
+
+#changelog h3 {
+    margin-top: 1.5rem;
+}
+
+summary {
+    margin-top: 1.25rem;
+    color: var(--green);
+    cursor: pointer;
+}
+
 p,
 ol {
     text-wrap: pretty;

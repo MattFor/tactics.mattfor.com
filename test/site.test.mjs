@@ -177,6 +177,25 @@ test('llms.txt names the pages', () => {
     );
 });
 
+test('each mod shows its newest version and all older ones', () => {
+    const folder = join(ROOT, '..', 'changelogs');
+    for (const log of readdirSync(folder)) {
+        const mod = log.replace('.md', '');
+        const numbers = all(readFileSync(join(folder, log), 'utf8'), /^## \[(\d[^\]]*)\]/gm);
+        const text = read(`${mod}.html`);
+        assert.deepEqual(all(text, /<h3>(\d[\d.]*) /g), numbers, mod);
+        assert.ok(text.includes(`Version ${numbers[0]},`), mod);
+        assert.ok(
+            read('index.html').includes(`<a href="/${mod}">`) && !/[`*]{1,2}\w/.test(text.split('id="changelog"')[1]),
+            mod
+        );
+        assert.match(
+            read('index.html'),
+            new RegExp(`href="/${mod}">[^<]+</a> <small>${numbers[0]}, <a href="/${mod}#changelog">`)
+        );
+    }
+});
+
 test('the text never addresses the reader', () =>
     faults((text) => {
         const words = text.replace(/<(script|style|pre|code)[\s>].*?<\/\1>/gs, ' ').replace(/<[^>]+>/g, ' ');
