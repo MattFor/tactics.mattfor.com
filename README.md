@@ -1,0 +1,48 @@
+# Graviteam Tactics Mods Website
+
+[![CI](https://github.com/MattFor/tactics.mattfor.com/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/MattFor/tactics.mattfor.com/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+The website of six open-source mods for Graviteam Tactics and Steel Armor: Blaze of War, with a live list of multiplayer servers.
+
+![Four views of tactics.mattfor.com: the home page, the Multiplayer page, the Direct Control controls table, and the Performance comparison](docs/images/showcase.png)
+
+## Features
+
+- A page for each mod: what it does, the controls, the installation and the download
+- Pictures and short films of the real games, with a large view that the keyboard also controls
+- The open servers on the start page, renewed every 15 seconds. The [hub](https://github.com/MattFor/graviteam-tactics-multiplayer/blob/master/docs/hub.md) of the Multiplayer mod serves the pages and the list
+- Open to every search engine, AI crawler and archive: `robots.txt`, `sitemap.xml`, `llms.txt` and JSON-LD
+- No cookie, no tracker, no request to another host. One Python script writes the pages, without packages
+
+## Requirements
+
+- Python 3 to generate pages with `build` and serve `site/` locally.
+- Node.js to run `test/site.test.mjs` and Prettier.
+- Ruff to lint and format `build`.
+
+## Building
+
+Clone the repository, generate the pages and view `site/` locally:
+
+```sh
+git clone https://github.com/MattFor/tactics.mattfor.com.git
+cd tactics.mattfor.com
+./build                             # generate HTML and sitemap.xml in site/
+python3 -m http.server 8000 -d site # view at http://127.0.0.1:8000
+```
+
+Run the checks:
+
+```sh
+./build --check
+node --test test/site.test.mjs
+ruff check . && ruff format --check .
+npx --yes prettier --check .
+```
+
+## License
+
+MIT, see [LICENSE](LICENSE). By [MattFor](https://github.com/MattFor).
+
+The GitHub and Ko-fi icon paths in [build](build) come from [Simple Icons](https://simpleicons.org) (CC0 1.0). This project is not affiliated with Graviteam.

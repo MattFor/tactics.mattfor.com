@@ -1,504 +1,511 @@
 /* The colours of the game's own panels and of the mods' menu */
 :root {
-	--ground: #1b1c18;
-	--panel: #282a23;
-	--row: #31342a;
-	--line: #4b4e41;
-	--text: #e9e7dc;
-	--quiet: #b4b2a2;
-	--green: #b4d455;
-	--button: #557019;
-	color-scheme: dark;
-	background: var(--ground); /* also behind the page when it is pulled past its end */
+    --ground: #1b1c18;
+    --panel: #282a23;
+    --row: #31342a;
+    --line: #4b4e41;
+    --text: #e9e7dc;
+    --quiet: #b4b2a2;
+    --green: #b4d455;
+    --button: #557019;
+    color-scheme: dark;
+    background: var(--ground); /* also behind the page when it is pulled past its end */
 }
 
 * {
-	box-sizing: border-box;
+    box-sizing: border-box;
 }
 
 body {
-	display: flex;
-	flex-direction: column;
-	margin: 0 auto;
-	max-width: 66rem;
-	min-height: 100dvh;
-	padding: 0 1.25rem 1rem;
-	color: var(--text);
-	font:
-		1.0625rem/1.55 "Segoe UI",
-		"Noto Sans",
-		"Liberation Sans",
-		Arial,
-		sans-serif;
+    display: flex;
+    flex-direction: column;
+    margin: 0 auto;
+    max-width: 66rem;
+    min-height: 100dvh;
+    padding: 0 1.25rem 1rem;
+    color: var(--text);
+    font:
+        1.0625rem/1.55 'Segoe UI',
+        'Noto Sans',
+        'Liberation Sans',
+        Arial,
+        sans-serif;
 }
 
 header {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 1.5rem 2rem;
-	padding: 2.5rem 0 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem 2rem;
+    padding: 2.5rem 0 1.5rem;
 }
 
 header > div {
-	flex: 1 1 22rem;
+    flex: 1 1 22rem;
 }
 
 address {
-	display: flex;
-	gap: 1rem;
-	font-style: normal;
+    display: flex;
+    gap: 1rem;
+    font-style: normal;
 }
 
 address img {
-	width: 5rem;
-	height: 5rem;
+    width: 5rem;
+    height: 5rem;
 }
 
 address p {
-	margin: 0;
+    margin: 0;
 }
 
 .with-marks {
-	display: flex;
-	gap: 2.5rem;
+    display: flex;
+    gap: 2.5rem;
 }
 
 .with-marks a {
-	display: flex;
-	align-items: center;
-	gap: 0.4rem;
-	padding: 0.4rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0;
 }
 
 .mark {
-	width: 1.25rem;
-	height: 1.25rem;
-	fill: currentcolor;
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: currentcolor;
 }
 
 /* as wide as the two links, so that the arrow points at the second one */
 .support-links {
-	width: fit-content;
+    width: fit-content;
 }
 
 .support {
-	display: flex;
-	justify-content: flex-end;
-	gap: 0.5rem;
-	padding-right: 0.9rem;
-	font-weight: 600;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding-right: 0.9rem;
+    font-weight: 600;
 }
 
 .support svg {
-	width: 2.5rem;
-	height: 1.875rem;
-	margin-top: -0.25rem;
-	fill: none;
-	stroke: var(--green);
-	stroke-width: 2.5;
-	stroke-linecap: round;
-	stroke-linejoin: round;
+    width: 2.5rem;
+    height: 1.875rem;
+    margin-top: -0.25rem;
+    fill: none;
+    stroke: var(--green);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 h1,
 h2,
 h3 {
-	margin: 0;
-	line-height: 1.2;
-	font-weight: 600;
-	text-wrap: balance;
+    margin: 0;
+    line-height: 1.2;
+    font-weight: 600;
+    text-wrap: balance;
 }
 
 h1 {
-	font-size: 2.25rem;
+    font-size: 2.25rem;
 }
 
 h2 {
-	font-size: 1.5rem;
-	margin-bottom: 1rem;
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
 }
 
 h3 {
-	font-size: 1.25rem;
+    font-size: 1.25rem;
 }
 
 p,
 ol {
-	text-wrap: pretty;
+    text-wrap: pretty;
 }
 
 h1 + p {
-	text-wrap: balance;
-	color: var(--quiet);
-	font-size: 1.1875rem;
-	margin: 0.75rem 0 1.25rem;
+    text-wrap: balance;
+    color: var(--quiet);
+    font-size: 1.1875rem;
+    margin: 0.75rem 0 1.25rem;
 }
 
 nav {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.25rem 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
 }
 
 a {
-	color: var(--green);
-	text-underline-offset: 0.2em;
+    color: var(--green);
+    text-underline-offset: 0.2em;
 }
 
 nav a {
-	padding: 0.4rem 0;
+    padding: 0.4rem 0;
 }
 
 nav:first-child {
-	margin-bottom: 0.5rem;
+    margin-bottom: 0.5rem;
 }
 
 a:hover {
-	color: var(--text);
+    color: var(--text);
 }
 
 :focus-visible {
-	outline: 2px solid var(--green);
-	outline-offset: 3px;
+    outline: 2px solid var(--green);
+    outline-offset: 3px;
 }
 
 section {
-	padding: 1.75rem 0;
-	border-top: 1px solid var(--line);
-	scroll-margin-top: 0.5rem;
+    padding: 1.75rem 0;
+    border-top: 1px solid var(--line);
+    scroll-margin-top: 0.5rem;
 }
 
 table {
-	width: 100%;
-	border-collapse: collapse;
-	background: var(--panel);
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--panel);
 }
 
 th,
 td {
-	padding: 0.6rem 0.9rem;
-	text-align: left;
-	vertical-align: top;
+    padding: 0.6rem 0.9rem;
+    text-align: left;
+    vertical-align: top;
 }
 
 thead th {
-	color: var(--quiet);
-	font-weight: 400;
-	font-size: 0.9375rem;
+    color: var(--quiet);
+    font-weight: 400;
+    font-size: 0.9375rem;
 }
 
 tbody th {
-	font-weight: 600;
+    font-weight: 600;
 }
 
 #servers th {
-	overflow-wrap: anywhere;
+    overflow-wrap: anywhere;
 }
 
 tbody tr:nth-child(odd) {
-	background: var(--row);
+    background: var(--row);
 }
 
 #servers td {
-	white-space: nowrap;
+    white-space: nowrap;
 }
 
 .none {
-	margin: 0;
-	padding: 1.25rem 0.9rem;
-	background: var(--panel);
+    margin: 0;
+    padding: 1.25rem 0.9rem;
+    background: var(--panel);
 }
 
 #stale {
-	margin: 0;
-	color: #f0b35a;
+    margin: 0;
+    color: #f0b35a;
 }
 
 #stale:not(:empty) {
-	margin-top: 0.75rem;
+    margin-top: 0.75rem;
 }
 
 article {
-	display: grid;
-	grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
-	gap: 1.5rem;
-	margin-bottom: 1.75rem;
+    display: grid;
+    grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 1.75rem;
 }
 
 article:last-child {
-	margin-bottom: 0;
+    margin-bottom: 0;
 }
 
 article p {
-	margin: 0.5rem 0 0.9rem;
+    margin: 0.5rem 0 0.9rem;
 }
 
 img {
-	display: block;
-	width: 100%;
-	height: auto;
+    display: block;
+    width: 100%;
+    height: auto;
 }
 
 .gallery {
-	position: relative;
-	min-width: 0;
+    position: relative;
+    min-width: 0;
 }
 
 .strip {
-	display: flex;
-	overflow-x: auto;
-	overscroll-behavior-x: contain; /* a swipe past the last picture must not leave the page */
-	scroll-snap-type: x mandatory;
-	scrollbar-width: none;
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain; /* a swipe past the last picture must not leave the page */
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
 }
 
 .strip > * {
-	flex: 0 0 100%;
-	scroll-snap-align: start;
-	scroll-snap-stop: always;
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
 }
 
 figure {
-	margin: 0;
+    margin: 0;
 }
 
 figcaption {
-	padding-top: 0.6rem;
-	color: var(--quiet);
+    padding-top: 0.6rem;
+    color: var(--quiet);
 }
 
 /* the buttons and the counter lie over the picture */
 .turn {
-	position: absolute;
-	inset: 0 0 auto;
-	aspect-ratio: 16 / 9;
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	pointer-events: none;
+    position: absolute;
+    inset: 0 0 auto;
+    aspect-ratio: 16 / 9;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
 }
 
 .turn .hold {
-	position: absolute;
-	bottom: 0;
-	left: 0;
-	width: auto;
-	height: auto;
-	padding: 0.15rem 0.6rem;
-	font: inherit;
-	font-size: 0.9375rem;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    height: auto;
+    padding: 0.15rem 0.6rem;
+    font: inherit;
+    font-size: 0.9375rem;
 }
 
 .turn button,
 .turn span,
 .close {
-	border: 0;
-	background: rgb(27 28 24 / 0.78);
-	color: var(--text);
+    border: 0;
+    background: rgb(27 28 24 / 0.78);
+    color: var(--text);
 }
 
 .turn button,
 .close {
-	padding: 0 0 0.25rem;
-	font: 2rem/1 sans-serif;
-	cursor: pointer;
-	pointer-events: auto;
+    padding: 0 0 0.25rem;
+    font: 2rem/1 sans-serif;
+    cursor: pointer;
+    pointer-events: auto;
 }
 
 .turn button {
-	width: 2.5rem;
-	height: 4rem;
+    width: 2.5rem;
+    height: 4rem;
 }
 
 .turn button:hover,
 .close:hover {
-	background: var(--button);
-	color: #fff;
+    background: var(--button);
+    color: #fff;
 }
 
 .turn span {
-	position: absolute;
-	top: 0;
-	right: 0;
-	padding: 0.15rem 0.6rem;
-	font-size: 0.9375rem;
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.9375rem;
 }
 
 .strip a {
-	display: block;
-	cursor: zoom-in;
+    display: block;
+    cursor: zoom-in;
 }
 
 .strip a,
 .viewer figure {
-	position: relative;
+    position: relative;
 }
 
 .strip video {
-	position: absolute;
-	inset: 0 0 auto;
-	width: 100%;
-	aspect-ratio: 16 / 9;
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    aspect-ratio: 16 / 9;
 }
 
 .strip :focus-visible,
 .turn :focus-visible {
-	outline-offset: -3px;
+    outline-offset: -3px;
 }
 
 /* the large view: as wide as the window, or as high */
 .viewer {
-	width: min(98vw, (100vh - 5rem) * 16 / 9);
-	max-width: none;
-	max-height: none;
-	padding: 0;
-	border: 0;
-	overflow: hidden;
-	background: none;
-	color: var(--text);
+    width: min(98vw, (100vh - 5rem) * 16 / 9);
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: none;
+    color: var(--text);
 }
 
 .viewer::backdrop {
-	background: rgb(10 10 8 / 0.92);
+    background: rgb(10 10 8 / 0.92);
 }
 
 @media (min-width: 44rem) {
-	.viewer .turn button:not(.hold) {
-		width: 3.5rem;
-		height: 6rem;
-		font-size: 3rem;
-	}
+    .viewer .turn button:not(.hold) {
+        width: 3.5rem;
+        height: 6rem;
+        font-size: 3rem;
+    }
 }
 
 .viewer .turn span {
-	right: 3rem;
-	height: 3rem;
-	padding: 0.7rem 0.9rem;
+    right: 3rem;
+    height: 3rem;
+    padding: 0.7rem 0.9rem;
 }
 
 .close {
-	position: absolute;
-	top: 0;
-	right: 0;
-	width: 3rem;
-	height: 3rem;
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 3rem;
+    height: 3rem;
 }
 
 body:has(.viewer) {
-	overflow: hidden;
+    overflow: hidden;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.strip {
-		scroll-behavior: smooth;
-	}
+    .strip {
+        scroll-behavior: smooth;
+    }
 }
 
 .links {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.5rem 1.25rem;
-	margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    margin: 0;
 }
 
 .links span {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .get {
-	padding: 0.45rem 1.1rem;
-	background: var(--button);
-	color: #fff;
-	text-decoration: none;
+    padding: 0.45rem 1.1rem;
+    background: var(--button);
+    color: #fff;
+    text-decoration: none;
 }
 
 .get:hover {
-	background: #6b8c22;
-	color: #fff;
+    background: #6b8c22;
+    color: #fff;
 }
 
 li {
-	margin-bottom: 0.5rem;
+    margin-bottom: 0.5rem;
 }
 
 code,
 kbd {
-	padding: 0.1em 0.35em;
-	background: var(--row);
-	font:
-		0.9375em Consolas,
-		"DejaVu Sans Mono",
-		monospace;
-	overflow-wrap: anywhere;
+    padding: 0.1em 0.35em;
+    background: var(--row);
+    font:
+        0.9375em Consolas,
+        'DejaVu Sans Mono',
+        monospace;
+}
+
+code {
+    overflow-wrap: anywhere;
+}
+
+kbd {
+    white-space: nowrap;
 }
 
 table kbd {
-	background: var(--line);
-	font-weight: 400;
+    background: var(--line);
+    font-weight: 400;
 }
 
 main {
-	flex: 1;
+    flex: 1;
 }
 
 footer {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: space-between;
-	gap: 0 2rem;
-	padding-top: 1rem;
-	border-top: 1px solid var(--line);
-	color: var(--quiet);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    color: var(--quiet);
 }
 
 footer p {
-	margin: 0.25rem 0;
+    margin: 0.25rem 0;
 }
 
 @media (max-width: 44rem) {
-	h1 {
-		font-size: 1.875rem;
-	}
+    h1 {
+        font-size: 1.875rem;
+    }
 
-	article {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 0.9rem;
-	}
+    article {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.9rem;
+    }
 }
 
 @media (max-width: 58rem) {
-	/* each server becomes a block with the names of its fields */
-	#servers thead {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-	}
+    /* each server becomes a block with the names of its fields */
+    #servers thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
 
-	#servers tr {
-		display: block;
-		padding: 0.7rem 0.9rem;
-	}
+    #servers tr {
+        display: block;
+        padding: 0.7rem 0.9rem;
+    }
 
-	#servers tbody th,
-	#servers td {
-		display: block;
-		padding: 0;
-		white-space: normal;
-		overflow-wrap: anywhere;
-	}
+    #servers tbody th,
+    #servers td {
+        display: block;
+        padding: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
 
-	#servers td::before {
-		content: attr(data-name) ": ";
-		color: var(--quiet);
-	}
+    #servers td::before {
+        content: attr(data-name) ': ';
+        color: var(--quiet);
+    }
 }

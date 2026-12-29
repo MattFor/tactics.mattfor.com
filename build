@@ -1,22 +1,27 @@
 #!/usr/bin/env python3
-"""Writes the web pages of the hub into hub/site: the page with the servers and one page for each mod.
+"""Writes the web pages into site/: the start page, one page for each mod, 404.html and sitemap.xml.
 
-Usage: hub/build-site [--check]
+Usage: ./build [--check]
 
---check writes nothing and fails if a page in hub/site is not what this script writes. The pictures of a mod are
-hub/site/MOD-NAME.webp (1600x900) and hub/site/MOD-NAME-960.webp (960x540), and the same with .mp4 for a short film.
+--check writes nothing and fails if a page in site/ is not what this script writes. The pictures of a mod are
+site/MOD-NAME.webp (1600x900) and site/MOD-NAME-960.webp (960x540), and the same with .mp4 for a short film.
 """
 
+import datetime
 import json
+import re
+import subprocess
 import sys
 from html import escape
 from pathlib import Path
 
-SITE = Path(__file__).resolve().parent / "site"
+ROOT = Path(__file__).resolve().parent
+SITE = ROOT / "site"
 URL = "https://tactics.mattfor.com/"
 REPO = "https://github.com/MattFor/graviteam-tactics-"
 ME = "https://mattfor.com/#person"
 TITLE = "Graviteam Tactics mods"
+ROBOTS = "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"
 LIVE = '\n\t\t<script src="/list.js" defer></script>'
 GAMES = [
 	{"@type": "VideoGame", "name": "Graviteam Tactics: Mius-Front", "sameAs": "https://store.steampowered.com/app/312980/"},
@@ -261,7 +266,7 @@ def downloads(key):
 def app(key):
 	mod = MODS[key]
 	return {
-		"@type": "SoftwareApplication",
+		"@type": ["SoftwareApplication", "SoftwareSourceCode"],
 		"@id": f"{URL}{key}#mod",
 		"name": f"Graviteam Tactics {mod['name']}",
 		"description": mod["text"],
@@ -269,12 +274,14 @@ def app(key):
 		"image": f"{URL}{key}-{next(iter(mod['pictures']))}.webp",
 		"screenshot": [f"{URL}{key}-{name}.webp" for name in mod["pictures"]],
 		"downloadUrl": downloads(key),
+		"codeRepository": REPO + key,
 		"sameAs": REPO + key,
 		"applicationCategory": "GameApplication",
 		"operatingSystem": "Windows, Linux (Proton)",
 		"isAccessibleForFree": True,
 		"offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
 		"license": f"{REPO}{key}/blob/master/LICENSE",
+		"about": GAMES[:2] if mod.get("tactics_only") else GAMES,
 		"author": {"@id": ME},
 	}
 
@@ -313,48 +320,20 @@ def mark(path):
 	return f'<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="{path}" /></svg>'
 
 
-def page(path, title, text, image, about, left, main):
-	graph = [
-		{"@type": "WebSite", "@id": f"{URL}#site", "url": URL, "name": TITLE, "inLanguage": "en", "publisher": {"@id": ME}},
-		*about,
-		{
-			"@type": "Person",
-			"@id": ME,
-			"name": "MattFor",
-			"url": "https://mattfor.com/",
-			"image": f"{URL}avatar.webp",
-			"sameAs": ["https://github.com/MattFor", "https://ko-fi.com/mattfor"],
-		},
-	]
-	data = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
-	picture, width, height, alt = image
+def layout(head, left, main, scripts=""):
 	return f'''<!doctype html>
-<!-- written by hub/build-site -->
+<!-- written by build -->
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>{escape(title)}</title>
-		<meta name="description" content="{escape(text)}" />
-		<meta name="robots" content="max-image-preview:large" />
-		<meta name="google-site-verification" content="8NLHDNYJupOmxmyN_N81VAHAVTRzv3Ou4KG667oWMcI" />
-		<link rel="canonical" href="{URL}{path}" />
-		<meta property="og:type" content="website" />
-		<meta property="og:site_name" content="{TITLE}" />
-		<meta property="og:url" content="{URL}{path}" />
-		<meta property="og:title" content="{escape(title)}" />
-		<meta property="og:description" content="{escape(text)}" />
-		<meta property="og:image" content="{URL}{picture}" />
-		<meta property="og:image:width" content="{width}" />
-		<meta property="og:image:height" content="{height}" />
-		<meta property="og:image:alt" content="{escape(alt)}" />
-		<meta name="twitter:card" content="summary_large_image" />
+{head}
 		<meta name="color-scheme" content="dark" />
 		<meta name="theme-color" content="#1b1c18" />
+		<link rel="icon" href="/favicon.ico" sizes="48x48" />
 		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
-		<link rel="stylesheet" href="/style.css" />
-		<script src="/gallery.js" defer></script>{"" if path else LIVE}
-		<script type="application/ld+json">{data}</script>
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="stylesheet" href="/style.css" />{scripts}
 	</head>
 	<body>
 		<header>
@@ -388,6 +367,56 @@ def page(path, title, text, image, about, left, main):
 	</body>
 </html>
 '''
+
+
+def page(path, title, text, image, about, left, main):
+	graph = [
+		{"@type": "WebSite", "@id": f"{URL}#site", "url": URL, "name": TITLE, "description": SERVER_TEXT, "inLanguage": "en", "publisher": {"@id": ME}},
+		*about,
+		{
+			"@type": "Person",
+			"@id": ME,
+			"name": "MattFor",
+			"url": "https://mattfor.com/",
+			"image": f"{URL}avatar.webp",
+			"sameAs": ["https://github.com/MattFor", "https://ko-fi.com/mattfor"],
+		},
+	]
+	data = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
+	picture, width, height, alt = image
+	head = f'''\t\t<title>{escape(title)}</title>
+\t\t<meta name="description" content="{escape(text)}" />
+\t\t<meta name="robots" content="{ROBOTS}" />
+\t\t<meta name="google-site-verification" content="8NLHDNYJupOmxmyN_N81VAHAVTRzv3Ou4KG667oWMcI" />
+\t\t<link rel="canonical" href="{URL}{path}" />
+\t\t<meta property="og:type" content="website" />
+\t\t<meta property="og:site_name" content="{TITLE}" />
+\t\t<meta property="og:url" content="{URL}{path}" />
+\t\t<meta property="og:title" content="{escape(title)}" />
+\t\t<meta property="og:description" content="{escape(text)}" />
+\t\t<meta property="og:image" content="{URL}{picture}" />
+\t\t<meta property="og:image:width" content="{width}" />
+\t\t<meta property="og:image:height" content="{height}" />
+\t\t<meta property="og:image:alt" content="{escape(alt)}" />
+\t\t<meta name="twitter:card" content="summary_large_image" />'''
+	scripts = f'''
+\t\t<script src="/gallery.js" defer></script>{"" if path else LIVE}
+\t\t<script type="application/ld+json">{data}</script>'''
+	return layout(head, left, main, scripts)
+
+
+def not_found():
+	head = f'''\t\t<title>Page not found: {TITLE}</title>
+\t\t<meta name="robots" content="noindex" />'''
+	left = """<h1>Page not found</h1>
+\t\t\t\t<p>No page is at this address.</p>"""
+	destinations = "\n".join([f'\t\t\t\t\t<a href="/">All {TITLE}</a>', *(f'\t\t\t\t\t<a href="/{key}">{mod["name"]}</a>' for key, mod in MODS.items())])
+	main = f'''\t\t\t<section>
+\t\t\t\t<nav aria-label="Main pages">
+{destinations}
+\t\t\t\t</nav>
+\t\t\t</section>'''
+	return layout(head, left, main)
 
 
 def index():
@@ -473,7 +502,11 @@ def mod_page(key):
 				{links(key, False)}'''
 	sections = "\n".join(f"\t\t\t<section>\n\t\t\t\t<h2>{title}</h2>\n\t\t\t\t{body}\n\t\t\t</section>" for title, body in mod["sections"].items())
 	needs = "" if key == "modkit" else ' It needs the <a href="/modkit">Modkit</a>, which loads it.'
-	games, title = (" and ".join(STORE[:2]), "Mius-Front and Tunisia 1943") if mod.get("tactics_only") else (GAME_LINKS, "Mius-Front, Tunisia 1943 and Steel Armor")
+	games, title = (
+		(" and ".join(STORE[:2]), f"{name}: mod for Mius-Front and Tunisia 1943")
+		if mod.get("tactics_only")
+		else (GAME_LINKS, f"{name}: mod, also for Steel Armor")
+	)
 	others = "\n".join(f'\t\t\t\t\t<a href="/{other}">{MODS[other]["name"]}</a>' for other in MODS if other != key)
 	main = f'''			<section class="pictures">
 				{gallery(key, True)}
@@ -493,26 +526,42 @@ def mod_page(key):
 				</nav>
 			</section>'''
 	picture, alt = next(iter(mod["pictures"].items()))
-	return page(key, f"{name}: mod for {title}", mod["text"], (f"{key}-{picture}.webp", 1600, 900, alt), about, left, main)
+	return page(key, title, mod["text"], (f"{key}-{picture}.webp", 1600, 900, alt), about, left, main)
+
+
+def mod_media(key):
+	return [
+		f"{key}-{name}{end}" for name in MODS[key]["pictures"] for end in (".webp", "-960.webp", *((".mp4", "-960.mp4") if f"{key}-{name}" in MOVING else ()))
+	]
+
+
+def lastmod(key):
+	files = ["index.html", "preview.jpg"] if not key else [f"{key}.html", *mod_media(key)]
+	paths = [f"site/{name}" for name in files]
+
+	def git(*command):
+		return subprocess.check_output(["git", *command, "--", *paths], cwd=ROOT, text=True).strip()
+
+	date = datetime.date.today().isoformat() if git("status", "--porcelain") else git("log", "-1", "--format=%cs")
+	return f"<lastmod>{date}</lastmod>"
+
+
+def undated(text):
+	"""The date of a page is known only after its commit, so --check does not compare it."""
+	return re.sub("<lastmod>.*?</lastmod>", "", text)
 
 
 def main():
-	pages = {"index.html": index(), **{f"{key}.html": mod_page(key) for key in MODS}}
-	urls = "".join(f"\t<url><loc>{URL}{key}</loc></url>\n" for key in ("", *MODS))
+	pages = {"index.html": index(), **{f"{key}.html": mod_page(key) for key in MODS}, "404.html": not_found()}
+	urls = "".join(f"\t<url><loc>{URL}{key}</loc>{lastmod(key)}</url>\n" for key in ("", *MODS))
 	pages["sitemap.xml"] = f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
-	wrong = [
-		f"{key}-{name}{end}"
-		for key, mod in MODS.items()
-		for name in mod["pictures"]
-		for end in (".webp", "-960.webp", *((".mp4", "-960.mp4") if f"{key}-{name}" in MOVING else ()))
-		if not (SITE / f"{key}-{name}{end}").is_file()
-	]
+	wrong = [name for key in MODS for name in mod_media(key) if not (SITE / name).is_file()]
 	if "--check" in sys.argv:
-		wrong += [name for name, text in pages.items() if (SITE / name).read_text() != text]
+		wrong += [name for name, text in pages.items() if not (SITE / name).is_file() or undated((SITE / name).read_text()) != undated(text)]
 	else:
 		for name, text in pages.items():
 			(SITE / name).write_text(text)
-	sys.exit(f"missing or old in hub/site: {', '.join(wrong)}" if wrong else 0)
+	sys.exit(f"missing or old in site: {', '.join(wrong)}" if wrong else 0)
 
 
 if __name__ == "__main__":

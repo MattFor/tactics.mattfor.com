@@ -1,0 +1,41 @@
+# Graviteam Tactics Mods
+
+> Free, open-source mods for Graviteam Tactics: Mius-Front, Graviteam Tactics: Tunisia 1943 and Steel Armor: Blaze of War, by MattFor.
+
+All six mods are open source under the MIT licence and run on Windows and Linux (Proton). Modkit is a single-DLL loader that changes no game file and loads every other mod from `modkit/mods`. Every mod except Performance also has a build for Steel Armor: Blaze of War. The start page lists open multiplayer servers (also served as JSON at `/v1/servers`). Not affiliated with Graviteam.
+
+## Pages
+
+- [Home and server list](https://tactics.mattfor.com/): Open multiplayer servers, overview of all six mods and installation steps.
+- [Modkit](https://tactics.mattfor.com/modkit): Mod loader, shared in-game options menu, C mod API, console, `gtctl`, `gtdata` and `gtre`.
+- [Multiplayer](https://tactics.mattfor.com/multiplayer): Encrypted peer-to-peer battles over the internet for 2 to 8 players, together against the computer or against each other.
+- [Direct Control](https://tactics.mattfor.com/direct-control): Take over any friendly tank, car, gun, aircraft or soldier, with real sights and first-person infantry.
+- [Minimap](https://tactics.mattfor.com/minimap): Corner map of the ground, friendly units, enemy units in sight, camera view and wrecks.
+- [Cheat Menu](https://tactics.mattfor.com/cheat-menu): Endless ammunition and fuel, no damage, instant loading and repairs for one unit or a whole side.
+- [Performance](https://tactics.mattfor.com/performance): Free frame rate and reduced sky drawing work for Mius-Front and Tunisia 1943.
+
+## Source code and downloads
+
+- [Modkit](https://github.com/MattFor/graviteam-tactics-modkit): [Graviteam Tactics zip](https://github.com/MattFor/graviteam-tactics-modkit/releases/latest/download/graviteam-tactics-modkit.zip), [Steel Armor zip](https://github.com/MattFor/graviteam-tactics-modkit/releases/latest/download/graviteam-tactics-modkit-steel-armor.zip).
+- [Multiplayer](https://github.com/MattFor/graviteam-tactics-multiplayer): [Graviteam Tactics zip](https://github.com/MattFor/graviteam-tactics-multiplayer/releases/latest/download/graviteam-tactics-multiplayer.zip), [Steel Armor zip](https://github.com/MattFor/graviteam-tactics-multiplayer/releases/latest/download/graviteam-tactics-multiplayer-steel-armor.zip).
+- [Direct Control](https://github.com/MattFor/graviteam-tactics-direct-control): [Graviteam Tactics zip](https://github.com/MattFor/graviteam-tactics-direct-control/releases/latest/download/graviteam-tactics-direct-control.zip), [Steel Armor zip](https://github.com/MattFor/graviteam-tactics-direct-control/releases/latest/download/graviteam-tactics-direct-control-steel-armor.zip).
+- [Minimap](https://github.com/MattFor/graviteam-tactics-minimap): [Graviteam Tactics zip](https://github.com/MattFor/graviteam-tactics-minimap/releases/latest/download/graviteam-tactics-minimap.zip), [Steel Armor zip](https://github.com/MattFor/graviteam-tactics-minimap/releases/latest/download/graviteam-tactics-minimap-steel-armor.zip).
+- [Cheat Menu](https://github.com/MattFor/graviteam-tactics-cheat-menu): [Graviteam Tactics zip](https://github.com/MattFor/graviteam-tactics-cheat-menu/releases/latest/download/graviteam-tactics-cheat-menu.zip), [Steel Armor zip](https://github.com/MattFor/graviteam-tactics-cheat-menu/releases/latest/download/graviteam-tactics-cheat-menu-steel-armor.zip).
+- [Performance](https://github.com/MattFor/graviteam-tactics-performance): [Graviteam Tactics zip](https://github.com/MattFor/graviteam-tactics-performance/releases/latest/download/graviteam-tactics-performance.zip).
+- [Website repository](https://github.com/MattFor/tactics.mattfor.com): Pages, media and generator script for tactics.mattfor.com.
+
+## Documentation
+
+- [Writing a mod](https://github.com/MattFor/graviteam-tactics-modkit/blob/master/docs/writing-a-mod.md): First steps for writing a mod with the C header `gtmod.h`.
+- [Modkit console](https://github.com/MattFor/graviteam-tactics-modkit/blob/master/docs/console.md): Commands that inspect engine objects, call functions and script tests in a running game.
+- [GRAVITECH3 engine notes](https://github.com/MattFor/graviteam-tactics-modkit/blob/master/docs/engine.md): Confirmed engine internals of Graviteam Tactics.
+- [Multiplayer playing guide](https://github.com/MattFor/graviteam-tactics-multiplayer/blob/master/docs/playing.md): Hosting, joining and battle rules.
+- [Multiplayer design](https://github.com/MattFor/graviteam-tactics-multiplayer/blob/master/docs/design.md): Synchronisation and order exchange.
+- [Multiplayer hub](https://github.com/MattFor/graviteam-tactics-multiplayer/blob/master/docs/hub.md): Server list and address exchange service.
+- [Direct Control guide](https://github.com/MattFor/graviteam-tactics-direct-control/blob/master/docs/guide.md): All units, views, aim marks and options.
+- [Performance measurements](https://github.com/MattFor/graviteam-tactics-performance/blob/master/docs/measurements.md): Frame-rate measurements, hardware and conditions.
+
+## Optional
+
+- [MattFor](https://mattfor.com/): Author website.
+- [GitHub profile](https://github.com/MattFor): All repositories by MattFor.
