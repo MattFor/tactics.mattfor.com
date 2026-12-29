@@ -1,6 +1,9 @@
 // Puts buttons and a counter over each strip of pictures, and opens a large view after a click on a picture.
 // Without this script the strip still scrolls, and a click opens the picture file.
 
+// Chat apps paint the bar beside a link in the green of the page. The browser gets the dark ground.
+document.querySelector('meta[name="theme-color"]').content = '#1b1c18';
+
 // A picture with data-film is a short film: it plays over the picture while more than half of it is on the screen.
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const toggled = new Set();

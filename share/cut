@@ -1,0 +1,14 @@
+#!/bin/sh
+# Cuts the scenes of index.html out of the films of the site, 12 pictures a second. Less grain makes a smaller GIF
+set -eu
+cd "$(dirname "$0")"
+mkdir -p frames
+
+scene() { # NAME FILM START CROP
+    ffmpeg -v error -y -ss "$3" -i "../site/$2.mp4" -vf "hqdn3d=2:2:14:14,crop=$4,scale=-2:630:flags=lanczos,fps=12" -frames:v 36 -q:v 1 "frames/$1-%02d.jpg"
+}
+scene panzer multiplayer-battle 1.6 500:850:200:44
+scene sherman multiplayer-battle 1.6 500:850:1000:44
+scene fire direct-control-fire 1.8 1004:850:330:44
+scene minimap minimap-battle 0 1004:850:596:44
+scene cheats cheat-menu-rapid-fire 0.75 1004:850:330:44

@@ -1,0 +1,110 @@
+<!doctype html>
+<!-- The link preview site/share.gif is a recording of this page. share/cut makes the pictures of the films. -->
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Link preview</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+        }
+        body {
+            width: 1200px;
+            height: 630px;
+            display: flex;
+            background: #1b1c18;
+            color: #e9e7dc;
+            font-family: 'Noto Sans', sans-serif;
+            overflow: hidden;
+        }
+        div {
+            width: 456px;
+            padding: 44px 0 40px 48px;
+            display: flex;
+            flex-direction: column;
+        }
+        h1 {
+            font-size: 70px;
+            line-height: 1.02;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+        ul {
+            list-style: none;
+            padding: 0;
+            margin-top: 22px;
+            font-size: 36px;
+            line-height: 1.24;
+            font-weight: 600;
+            color: #b4d455;
+        }
+        .film li:not(.on) {
+            color: #6c7443;
+        }
+        p {
+            margin-top: auto;
+            font-size: 24px;
+            line-height: 1.35;
+            color: #b4b2a2;
+        }
+        canvas {
+            display: block;
+        }
+    </style>
+    <div>
+        <h1>Graviteam Tactics mods</h1>
+        <ul>
+            <li>Multiplayer</li>
+            <li>Direct Control</li>
+            <li>Minimap</li>
+            <li>Cheat Menu</li>
+            <li>Performance</li>
+        </ul>
+        <p>Mius-Front, Tunisia 1943, Steel&nbsp;Armor</p>
+    </div>
+    <canvas width="744" height="630"></canvas>
+    <script>
+        const view = document.querySelector('canvas').getContext('2d');
+        const list = document.querySelector('ul');
+        const picture = async (src) => {
+            const image = new Image();
+            image.src = src;
+            await image.decode();
+            return image;
+        };
+        const film = (name, frame) => picture(`frames/${name}-${String(frame + 1).padStart(2, '0')}.jpg`);
+
+        // 12 pictures a second: the poster, then each mod
+        const POSTER = 1500;
+        const SCENE = 1750;
+        const scenes = [
+            async (frame) => {
+                view.drawImage(await film('panzer', frame), 0, 0);
+                view.drawImage(await film('sherman', frame), 374, 0);
+                view.fillStyle = '#1b1c18';
+                view.fillRect(369, 0, 6, 630);
+            },
+            async (frame) => view.drawImage(await film('fire', frame), 0, 0),
+            async (frame) => view.drawImage(await film('minimap', frame), 0, 0),
+            // The menu, then without a wait the shots
+            async (frame) => view.drawImage(await film('cheats', frame < 8 ? frame : frame + 9), 0, 0),
+            async () => {
+                const both = await picture('../site/performance-before-after.webp');
+                view.drawImage(both, 0, 0, 527, 900, 0, 0, 369, 630);
+                view.drawImage(both, 802, 0, 527, 900, 375, 0, 369, 630);
+                view.fillStyle = '#1b1c18';
+                view.fillRect(369, 0, 6, 630);
+            }
+        ];
+        window.seek = async (ms) => {
+            const at = ms < POSTER ? -1 : Math.floor((ms - POSTER) / SCENE) % scenes.length;
+            list.className = at < 0 ? '' : 'film';
+            [...list.children].forEach((item, i) => item.classList.toggle('on', i === at));
+            if (at < 0) {
+                view.filter = 'contrast(1.08) saturate(1.08)';
+                view.drawImage(await picture('tank.jpg'), -318, -169, 1420, (1420 * 9) / 16);
+                view.filter = 'none';
+            } else await scenes[at](Math.round((((ms - POSTER) % SCENE) * 12) / 1000));
+        };
+    </script>
+</html>

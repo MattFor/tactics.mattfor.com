@@ -329,7 +329,7 @@ def layout(head, left, main, scripts=""):
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 {head}
 		<meta name="color-scheme" content="dark" />
-		<meta name="theme-color" content="#1b1c18" />
+		<meta name="theme-color" content="#b4d455" />
 		<link rel="icon" href="/favicon.ico" sizes="48x48" />
 		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -391,14 +391,21 @@ def page(path, title, text, image, about, left, main):
 \t\t<link rel="canonical" href="{URL}{path}" />
 \t\t<meta property="og:type" content="website" />
 \t\t<meta property="og:site_name" content="{TITLE}" />
+\t\t<meta property="og:locale" content="en_GB" />
 \t\t<meta property="og:url" content="{URL}{path}" />
 \t\t<meta property="og:title" content="{escape(title)}" />
 \t\t<meta property="og:description" content="{escape(text)}" />
 \t\t<meta property="og:image" content="{URL}{picture}" />
+\t\t<meta property="og:image:type" content="image/{picture.rpartition(".")[2]}" />
 \t\t<meta property="og:image:width" content="{width}" />
 \t\t<meta property="og:image:height" content="{height}" />
 \t\t<meta property="og:image:alt" content="{escape(alt)}" />
-\t\t<meta name="twitter:card" content="summary_large_image" />'''
+\t\t<meta name="twitter:card" content="summary_large_image" />
+\t\t<meta name="twitter:title" content="{escape(title)}" />
+\t\t<meta name="twitter:description" content="{escape(text)}" />
+\t\t<meta name="twitter:image" content="{URL}{picture}" />
+\t\t<meta name="twitter:image:alt" content="{escape(alt)}" />
+\t\t<link rel="alternate" type="application/json+oembed" href="{URL}oembed.json" title="{TITLE}" />'''
 	scripts = f'''
 \t\t<script src="/gallery.js" defer></script>{"" if path else LIVE}
 \t\t<script type="application/ld+json">{data}</script>'''
@@ -439,7 +446,7 @@ def index():
 		"description": SERVER_TEXT,
 		"isPartOf": {"@id": f"{URL}#site"},
 		"about": GAMES,
-		"primaryImageOfPage": f"{URL}preview.jpg",
+		"primaryImageOfPage": f"{URL}share.gif",
 		"mainEntity": {"@type": "ItemList", "itemListElement": [{"@type": "ListItem", "position": i, "item": app(key)} for i, key in enumerate(MODS, 1)]},
 	}
 	left = f'''<h1>{TITLE}</h1>
@@ -487,7 +494,7 @@ def index():
 					In Steel Armor, delete <code>x3daudio1_7.dll</code> and the folder <code>modkit</code>.
 				</p>
 			</section>'''
-	image = ("preview.jpg", 1200, 630, "The names of the mods beside a KV-1 tank that fires in Mius-Front")
+	image = ("share.gif", 1200, 630, "The names of the mods beside a KV-1 tank, then a short film of each mod")
 	return page("", f"{TITLE}: multiplayer, direct control, minimap", SERVER_TEXT, image, [about], left, main)
 
 
@@ -536,7 +543,7 @@ def mod_media(key):
 
 
 def lastmod(key):
-	files = ["index.html", "preview.jpg"] if not key else [f"{key}.html", *mod_media(key)]
+	files = ["index.html", "share.gif"] if not key else [f"{key}.html", *mod_media(key)]
 	paths = [f"site/{name}" for name in files]
 
 	def git(*command):

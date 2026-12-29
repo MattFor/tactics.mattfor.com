@@ -32,6 +32,8 @@ cd tactics.mattfor.com
 python3 -m http.server 8000 -d site # view at http://127.0.0.1:8000
 ```
 
+The link preview `site/share.gif` is a recording of `share/index.html`. `share/cut` makes its scenes from the films.
+
 Run the checks:
 
 ```sh
