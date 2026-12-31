@@ -49,4 +49,4 @@ npx --yes prettier --check .
 
 MIT, see [LICENSE](LICENSE). By [MattFor](https://github.com/MattFor).
 
-The GitHub and Ko-fi icon paths in [build](build) come from [Simple Icons](https://simpleicons.org) (CC0 1.0). This project is not affiliated with Graviteam.
+The GitHub and Ko-fi icon paths in [build](build) come from [Simple Icons](https://simpleicons.org) (CC0 1.0). This project is not affiliated with [Graviteam](https://graviteam.com/).
