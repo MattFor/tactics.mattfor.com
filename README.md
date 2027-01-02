@@ -52,4 +52,6 @@ npx --yes prettier --check .
 
 MIT, see [LICENSE](LICENSE). By [MattFor](https://github.com/MattFor).
 
+The folder `service/` is not under MIT, see [NOTICE](NOTICE).
+
 The GitHub and Ko-fi icon paths in [build](build) come from [Simple Icons](https://simpleicons.org) (CC0 1.0). This project is not affiliated with [Graviteam](https://graviteam.com/).
